@@ -46,6 +46,7 @@
 
     /* catalogue cards */
     .horse { position:relative; overflow:hidden; border-radius:1rem; background:#151514; cursor:pointer; aspect-ratio:4/5; text-align:left; width:100%; display:block; }
+    .horse .pic { position:absolute; inset:0; display:block; }
     .horse img { position:absolute; inset:0; width:100%; height:100%; }
     /* whole photo visible (never cropped); a blurred copy fills the rest of the card */
     .horse .bg { object-fit:cover; filter:blur(24px) brightness(.5); transform:scale(1.2); }
@@ -60,7 +61,14 @@
     .chip { display:inline-flex; align-items:center; font-size:.7rem; letter-spacing:.04em; padding:.25rem .65rem; border-radius:999px; background:rgba(255,255,255,.12); backdrop-filter:blur(6px); }
     .chip-gold { background:rgba(201,162,75,.2); color:#e3c57e; }
     .feature { grid-column:span 2; aspect-ratio:auto; }
-    @media (max-width:639px) { .feature { grid-column:span 1; aspect-ratio:4/5; } }
+    @media (max-width:639px) {
+      .feature { grid-column:span 1; }
+      /* phones: the photo takes the whole card width in its own shape, the text goes below it */
+      .horse, .feature { aspect-ratio:auto; display:flex; flex-direction:column; }
+      .horse .pic { position:relative; inset:auto; flex:none; width:100%; aspect-ratio:var(--ar, 4/5); max-height:78svh; }
+      .horse .veil { display:none; }
+      .horse .cap { position:static; padding:1rem 1.1rem 1.15rem; background:#121211; }
+    }
 
     .placed { filter:grayscale(.7) brightness(.85); }
     .horse:hover .placed { filter:none; }
@@ -409,7 +417,7 @@
       const big = opts.feature ? 'feature' : '';
       return `
         <button type="button" class="horse ${big} reveal" data-id="${h.id}" aria-label="${esc(h.name)} — view details">
-          ${img ? `<img src="${img}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="bg ${sold ? 'placed' : ''}" onerror="this.remove()"><img src="${img}" alt="${esc(h.name)}" loading="lazy" decoding="async" class="fg ${sold ? 'placed' : ''}" onerror="this.parentElement.classList.add('placeholder');this.remove()">` : ''}
+          ${img ? `<span class="pic"><img src="${img}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="bg ${sold ? 'placed' : ''}" onerror="this.remove()"><img src="${img}" alt="${esc(h.name)}" loading="lazy" decoding="async" class="fg ${sold ? 'placed' : ''}" onload="this.parentElement.style.setProperty('--ar',this.naturalWidth+'/'+this.naturalHeight)" onerror="this.closest('.horse').classList.add('placeholder');this.remove()"></span>` : ''}
           <span class="veil"></span>
           <span class="cap">
             <span class="flex flex-wrap gap-1.5 mb-2">
