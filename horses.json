@@ -272,5 +272,16 @@
     "status": "sold",
     "notes": "Pony",
     "img_folder": "img/sparky-d"
+  },
+  {
+    "id": 1798193657325,
+    "name": "Pommelite Z",
+    "gender": "Mare",
+    "year": 2021,
+    "bloodline": "Pegase Van't Ruytershof × Lord Chin × Vigo d'Arsouille",
+    "level": "1.20m",
+    "status": "for-sale",
+    "notes": "Good prospect",
+    "img_folder": "img/pommelite-z"
   }
 ]
