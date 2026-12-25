@@ -647,7 +647,7 @@ async function saveHorse() {
   };
   if (editingId) {
     for (var i = 0; i < horses.length; i++) {
-      if (horses[i].id === editingId) { horses[i] = h; break; }
+      if (horses[i].id === editingId) { if (horses[i].video) h.video = horses[i].video; horses[i] = h; break; }
     }
   } else {
     horses.push(h);

@@ -283,5 +283,28 @@
     "status": "for-sale",
     "notes": "Good prospect",
     "img_folder": "img/pommelite-z"
+  },
+  {
+    "id": 1798194407904,
+    "name": "Craker Z",
+    "gender": "Gelding",
+    "year": 2023,
+    "bloodline": "Cipollini Second Life (Carthago) × Calvaro Quickstar Darco",
+    "level": "",
+    "status": "for-sale",
+    "notes": "",
+    "img_folder": "img/craker-z",
+    "video": "img/craker-z/video.mp4"
+  },
+  {
+    "id": 1798194612964,
+    "name": "Fyfin Glen Boy",
+    "gender": "Gelding",
+    "year": 2017,
+    "bloodline": "Luidam × Porsch",
+    "level": "1.30m",
+    "status": "for-sale",
+    "notes": "Perfect amateur horse with consistent results",
+    "img_folder": "img/fyfin-glen-boy"
   }
 ]

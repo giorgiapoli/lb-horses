@@ -96,7 +96,13 @@
     /* gallery inside the detail dialog */
     .gal { position:relative; background:#151514; min-height:18rem; overflow:hidden; touch-action:pan-y; user-select:none; }
     @media (min-width:768px) { .gal { min-height:32rem; } }
-    .gal img { position:absolute; inset:0; width:100%; height:100%; }
+    /* phones: the photo area takes the shape of the photo, so it fills the screen width */
+    @media (max-width:767px) { .gal { width:100%; min-height:0; aspect-ratio:var(--ar, 4/3); max-height:88svh; } }
+    .gal img, .gal video { position:absolute; inset:0; width:100%; height:100%; }
+    .gal video { object-fit:contain; background:transparent; display:none; z-index:1; }
+    .gal.is-video video { display:block; }
+    .gal.is-video .gal-fg { visibility:hidden; }
+    .gal.is-video .gal-dots { bottom:58px; }
     .gal .gal-bg { object-fit:cover; filter:blur(28px) brightness(.45); transform:scale(1.15); }
     .gal .gal-fg { object-fit:contain; transition:opacity .25s ease; }
     .placed-gal .gal-fg { filter:grayscale(.7) brightness(.85); }
@@ -470,25 +476,42 @@
         return urls;
       })();
     }
-    const gal = { urls: [], i: 0, token: 0 };
-    async function initGallery(folder) {
+    // items: photos first, then the optional video of the horse
+    const gal = { items: [], i: 0, token: 0 };
+    const galRatio = (w, h) => { const g = document.getElementById('gallery'); if (g && w && h) g.style.setProperty('--ar', w + '/' + h); };
+    async function initGallery(folder, video) {
       const token = ++gal.token;
       const urls = await probePhotos(folder);
       if (token !== gal.token || !urls.length) return;
-      gal.urls = urls; gal.i = 0;
+      gal.items = urls.map(src => ({ t: 'img', src }));
+      if (video) gal.items.push({ t: 'video', src: video });
+      gal.i = 0;
       const box = document.getElementById('gallery');
       if (!box) return;
-      box.classList.toggle('multi', urls.length > 1);
-      document.getElementById('galDots').innerHTML = urls.map((_, n) => `<button type="button" class="gal-dot${n ? '' : ' on'}" data-n="${n}" aria-label="Photo ${n + 1}"></button>`).join('');
+      box.classList.toggle('multi', gal.items.length > 1);
+      document.getElementById('galDots').innerHTML = gal.items.map((it, n) => `<button type="button" class="gal-dot${n ? '' : ' on'}" data-n="${n}" aria-label="${it.t === 'video' ? 'Video' : 'Photo ' + (n + 1)}"></button>`).join('');
     }
     function showPhoto(n) {
-      if (gal.urls.length < 2) return;
-      gal.i = (n + gal.urls.length) % gal.urls.length;
-      const fg = document.getElementById('galImg'), bg = document.getElementById('galBg');
-      if (!fg) return;
-      fg.style.opacity = 0;
-      setTimeout(() => { fg.src = gal.urls[gal.i]; bg.src = gal.urls[gal.i]; fg.style.opacity = 1; }, 120);
+      if (gal.items.length < 2) return;
+      gal.i = (n + gal.items.length) % gal.items.length;
+      const it = gal.items[gal.i];
+      const box = document.getElementById('gallery'), fg = document.getElementById('galImg'), bg = document.getElementById('galBg'), vid = document.getElementById('galVid');
+      if (!fg || !vid) return;
       document.querySelectorAll('#galDots .gal-dot').forEach((d, k) => d.classList.toggle('on', k === gal.i));
+      if (it.t === 'video') {
+        box.classList.add('is-video');
+        if (!vid.getAttribute('src')) vid.src = it.src;
+        vid.preload = 'metadata';
+        const fit = () => galRatio(vid.videoWidth, vid.videoHeight);
+        vid.addEventListener('loadedmetadata', fit, { once: true }); if (vid.videoWidth) fit();
+        return;
+      }
+      vid.pause(); box.classList.remove('is-video');
+      fg.style.opacity = 0;
+      setTimeout(() => {
+        fg.src = it.src; bg.src = it.src; fg.style.opacity = 1;
+        if (fg.complete && fg.naturalWidth) galRatio(fg.naturalWidth, fg.naturalHeight);
+      }, 120);
     }
 
     // ── Detail dialog ──
@@ -501,7 +524,7 @@
       const wa = sold ? `Hello, I saw ${h.name} was sold and I'm looking for a similar horse.` : `Hello, I'm interested in ${h.name}.`;
       dialogBody.innerHTML = `
         <div id="gallery" class="gal ${sold ? 'placed-gal' : ''}">
-          ${img ? `<img class="gal-bg" id="galBg" src="${img}" alt="" aria-hidden="true"><img class="gal-fg" id="galImg" src="${img}" alt="${esc(h.name)}">` : ''}
+          ${img ? `<img class="gal-bg" id="galBg" src="${img}" alt="" aria-hidden="true"><img class="gal-fg" id="galImg" src="${img}" alt="${esc(h.name)}"><video id="galVid" controls playsinline preload="none" aria-label="${esc(h.name)} video"></video>` : ''}
           <button type="button" class="gal-btn" id="galPrev" aria-label="Previous photo" style="left:12px">←</button>
           <button type="button" class="gal-btn" id="galNext" aria-label="Next photo" style="right:12px">→</button>
           <div class="gal-dots" id="galDots"></div>
@@ -518,12 +541,17 @@
             <a href="https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(wa)}" class="border border-white/25 text-sm px-6 py-3 rounded-full hover:border-white/55 transition">WhatsApp</a>
           </div>
         </div>`;
+      const fg = document.getElementById('galImg');
+      if (fg) {
+        const fit = () => { if (fg.naturalWidth) document.getElementById('gallery').style.setProperty('--ar', fg.naturalWidth + '/' + fg.naturalHeight); };
+        fg.addEventListener('load', fit); if (fg.complete) fit();
+      }
       dialog.showModal();
       document.body.style.overflow = 'hidden';
-      if (h.img_folder) initGallery(h.img_folder);
+      if (h.img_folder) initGallery(h.img_folder, h.video);
     }
     function closeDialog() { if (dialog.open) dialog.close(); }
-    dialog.addEventListener('close', () => { document.body.style.overflow = ''; });
+    dialog.addEventListener('close', () => { document.body.style.overflow = ''; const v = document.getElementById('galVid'); if (v) v.pause(); });
     document.getElementById('dialogClose').addEventListener('click', closeDialog);
     document.getElementById('dialogBackdrop').addEventListener('click', (e) => { if (e.target.id === 'dialogBackdrop') closeDialog(); });
 
@@ -551,7 +579,7 @@
       if (e.key === 'ArrowRight') showPhoto(gal.i + 1);
     });
     let swipeX = null;
-    dialog.addEventListener('pointerdown', (e) => { if (e.target.closest('#gallery') && !e.target.closest('button')) swipeX = e.clientX; });
+    dialog.addEventListener('pointerdown', (e) => { if (e.target.closest('#gallery') && !e.target.closest('button, video')) swipeX = e.clientX; });
     dialog.addEventListener('pointerup', (e) => {
       if (swipeX === null) return;
       const dx = e.clientX - swipeX; swipeX = null;
