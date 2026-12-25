@@ -293,6 +293,18 @@
     "level": "",
     "status": "for-sale",
     "notes": "",
-    "img_folder": "img/craker-z"
+    "img_folder": "img/craker-z",
+    "video": "img/craker-z/video.mp4"
+  },
+  {
+    "id": 1798194612964,
+    "name": "Fyfin Glen Boy",
+    "gender": "Gelding",
+    "year": 2017,
+    "bloodline": "Luidam × Porsch",
+    "level": "1.30m",
+    "status": "for-sale",
+    "notes": "Perfect amateur horse with consistent results",
+    "img_folder": "img/fyfin-glen-boy"
   }
 ]
